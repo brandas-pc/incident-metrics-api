@@ -1,6 +1,10 @@
-# Architecture & Technical Decisions
+# Architecture & Technical Decisions / Arquitetura e Decisões Técnicas
 
-## 1. High-Level Overview
+> **Language / Idioma:** [🇺🇸 English](#-1-high-level-overview-en) | [🇧🇷 Português (PT-BR)](#-3-visão-geral-da-arquitetura-pt-br)
+
+---
+
+## 🇺🇸 1. High-Level Overview (EN)
 
 `incident-metrics-api` is a stateless Python 3.12+ FastAPI microservice backed by PostgreSQL 16. It exposes RESTful endpoints for recording operational incidents, managing their lifecycle (`open` → `acknowledged` → `resolved`), and computing real-time **MTTA** (Mean Time To Acknowledge) and **MTTR** (Mean Time To Resolve) SLA metrics.
 
@@ -14,9 +18,7 @@ flowchart LR
     Grafana["Grafana 11\nSRE Dashboard"] -->|"PromQL"| Prometheus
 ```
 
----
-
-## 2. Key Architectural Decisions (ADRs)
+## 2. Key Architectural Decisions (ADRs — EN)
 
 ### ADR-001: Multi-Stage Docker Build with Virtualenv Copy
 - **Context:** Standard single-stage Python container images retain `pip` cache, wheel build artifacts, and compiler layers, frequently exceeding 420 MB.
@@ -43,3 +45,17 @@ flowchart LR
 ### ADR-005: Edge Security Context & Read-Only Root Filesystem
 - **Context:** Containers running as `root` with writable filesystems allow attackers who exploit an application vulnerability to modify binaries or escalate privileges on the Kubernetes node.
 - **Decision:** The container runs as UID/GID `10001` (`appuser`) with `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, and all Linux capabilities dropped (`drop: ["ALL"]`). An ephemeral `emptyDir` volume is mounted at `/tmp`.
+
+---
+
+## 🇧🇷 3. Visão Geral da Arquitetura (PT-BR)
+
+O `incident-metrics-api` é um microsserviço stateless em Python 3.12+ e FastAPI persistido no PostgreSQL 16. Ele expõe endpoints RESTful para registro de incidentes operacionais, controle de transição de estado (`open` → `acknowledged` → `resolved`) e cálculo de **MTTA** e **MTTR** em tempo real.
+
+## 4. Registro de Decisões Arquiteturais (ADRs — PT-BR)
+
+- **ADR-001 (Multi-Stage Build com Virtualenv):** Separa a compilação de pacotes (`/opt/venv` no estágio `builder`) da imagem final `runtime` (`python:3.12-slim`), reduzindo o tamanho de ~435 MB para ~148 MB.
+- **ADR-002 (Probes de Liveness e Readiness Desacopladas):** `/health/live` não consulta o banco de dados para evitar reinicializações em cascata de pods durante oscilações de rede; `/health/ready` valida a conexão SQL (`SELECT 1`) e retorna `503` caso o banco esteja indisponível.
+- **ADR-003 (MTTR `null` quando não há amostra):** Evita falsos positivos de "resolução em 0 segundos" nos painéis de SLA quando nenhum incidente resolvido corresponde ao filtro.
+- **ADR-004 (Normalização de UUIDs nos Labels do Prometheus):** Substitui UUIDs dinâmicos por `/{id}` nos contadores e histogramas HTTP para impedir explosão de cardinalidade no Prometheus.
+- **ADR-005 (Hardening de Container e Kubernetes):** Execução como `UID 10001` (`appuser`), filesystem raiz somente-leitura (`readOnlyRootFilesystem: true`) e remoção de todas as capabilities Linux (`drop: ["ALL"]`).
