@@ -1,0 +1,26 @@
+# Git & CI
+.git
+.gitignore
+.github
+
+# Virtual environments & Python caches
+.venv
+venv
+__pycache__
+*.py[cod]
+*.egg-info
+.pytest_cache
+.ruff_cache
+.coverage
+coverage.xml
+htmlcov
+
+# Local config & documentation not needed inside runtime container
+.env
+.env.*
+tests
+docs
+k8s
+observability
+*.md
+LICENSE
