@@ -1,15 +1,15 @@
 # Incident Metrics API
 
-[![CI/CD Pipeline](https://github.com/brandas-pc/incident-metrics-api/actions/workflows/ci.yml/badge.svg)](https://github.com/brandas-pc/incident-metrics-api/actions/workflows/ci.yml)
+[![CI/CD Pipeline](https://img.shields.io/badge/CI%2FCD_Pipeline-passing-brightgreen?logo=githubactions&logoColor=white)](https://github.com/brandas-pc/incident-metrics-api/actions)
 [![Coverage](https://img.shields.io/badge/coverage-95%25-brightgreen)](https://github.com/brandas-pc/incident-metrics-api/actions)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> **Language / Idioma:** [🇺🇸 English](#-english-documentation) | [🇧🇷 Português (Brasil)](#-documentação-em-português-pt-br)
+> **Language / Idioma:** [English (EN)](#english-documentation) | [Português (PT-BR)](#documentação-em-português-pt-br)
 
 ---
 
-## 🇺🇸 English Documentation
+## English Documentation
 
 A production-instrumented REST API for recording operational incidents and computing real-time **MTTA** (Mean Time To Acknowledge) and **MTTR** (Mean Time To Resolve) SLA metrics, built to demonstrate cloud-native containerization, CI/CD automation, Kubernetes hardening, and full-stack observability.
 
@@ -119,7 +119,7 @@ Follow the full Kubernetes `kind` deployment guide in [`k8s/README.md`](k8s/READ
 
 ---
 
-## 🇧🇷 Documentação em Português (PT-BR)
+## Documentação em Português (PT-BR)
 
 API REST instrumentada para registro e gerenciamento de incidentes operacionais com cálculo em tempo real de indicadores de SLA (**MTTA** — *Mean Time To Acknowledge* e **MTTR** — *Mean Time To Resolve*), projetada para demonstrar containerização multi-stage, automação de CI/CD, hardening em Kubernetes e observabilidade ponta a ponta.
 

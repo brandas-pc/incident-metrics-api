@@ -1,10 +1,10 @@
 # Architecture & Technical Decisions / Arquitetura e Decisões Técnicas
 
-> **Language / Idioma:** [🇺🇸 English](#-1-high-level-overview-en) | [🇧🇷 Português (PT-BR)](#-3-visão-geral-da-arquitetura-pt-br)
+> **Language / Idioma:** [English (EN)](#1-high-level-overview-en) | [Português (PT-BR)](#3-visão-geral-da-arquitetura-pt-br)
 
 ---
 
-## 🇺🇸 1. High-Level Overview (EN)
+## 1. High-Level Overview (EN)
 
 `incident-metrics-api` is a stateless Python 3.12+ FastAPI microservice backed by PostgreSQL 16. It exposes RESTful endpoints for recording operational incidents, managing their lifecycle (`open` → `acknowledged` → `resolved`), and computing real-time **MTTA** (Mean Time To Acknowledge) and **MTTR** (Mean Time To Resolve) SLA metrics.
 
@@ -48,7 +48,7 @@ flowchart LR
 
 ---
 
-## 🇧🇷 3. Visão Geral da Arquitetura (PT-BR)
+## 3. Visão Geral da Arquitetura (PT-BR)
 
 O `incident-metrics-api` é um microsserviço stateless em Python 3.12+ e FastAPI persistido no PostgreSQL 16. Ele expõe endpoints RESTful para registro de incidentes operacionais, controle de transição de estado (`open` → `acknowledged` → `resolved`) e cálculo de **MTTA** e **MTTR** em tempo real.
 
