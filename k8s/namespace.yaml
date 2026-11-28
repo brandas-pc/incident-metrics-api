@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: incident-metrics
+  labels:
+    app.kubernetes.io/name: incident-metrics-api
+    app.kubernetes.io/managed-by: kubectl
