@@ -48,5 +48,6 @@ k8s/secret.yaml
 .DS_Store
 Thumbs.db
 
-# Study notes (never versioned per project specification)
+# Local interview study notes (never versioned)
 docs/interview-notes.md
+interview-notes.md
