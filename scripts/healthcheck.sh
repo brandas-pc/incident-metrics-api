@@ -6,7 +6,7 @@
 # ==============================================================================
 set -euo pipefail
 
-BASE_URL="${BASE_URL:-http://localhost:8000}"
+BASE_URL="${BASE_URL:-http://localhost:8080}"
 TIMEOUT="${TIMEOUT:-5}"
 
 echo "[healthcheck] Probing ${BASE_URL} ..."

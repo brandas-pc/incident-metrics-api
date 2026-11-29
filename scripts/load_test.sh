@@ -6,9 +6,9 @@
 # ==============================================================================
 set -euo pipefail
 
-BASE_URL="${BASE_URL:-http://localhost:8000}"
+BASE_URL="${BASE_URL:-http://localhost:8080}"
 API_KEY="${API_KEY:-dev-key}"
-ITERATIONS="${ITERATIONS:-15}"
+ITERATIONS="${ITERATIONS:-10}"
 
 echo "[load_test] Generating synthetic incident lifecycle traffic against ${BASE_URL} (${ITERATIONS} iterations)..."
 
