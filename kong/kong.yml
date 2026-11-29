@@ -1,0 +1,120 @@
+# ==============================================================================
+# Kong Gateway OSS — DB-less Declarative Configuration
+# Format version 3.0 (compatible with Kong 3.x)
+#
+# Architectural rationale:
+# Running Kong in DB-less mode treats API Gateway routing, authentication, and
+# traffic policies as version-controlled code (GitOps) without operating a
+# separate PostgreSQL cluster exclusively for gateway metadata.
+# ==============================================================================
+_format_version: "3.0"
+_transform: true
+
+services:
+  - name: incident-api
+    url: http://api:8000
+    connect_timeout: 5000
+    write_timeout: 60000
+    read_timeout: 60000
+    routes:
+      # 1. Business API routes (/api/v1/*) — protected by edge key-auth, rate-limiting, CORS, and payload size limit
+      - name: incident-api-v1
+        paths:
+          - /api/v1
+        strip_path: false
+        preserve_host: false
+        plugins:
+          # key-auth: enforces X-API-Key authentication at the edge before requests reach FastAPI pods.
+          - name: key-auth
+            config:
+              key_names:
+                - X-API-Key
+              hide_credentials: false
+              key_in_header: true
+              key_in_query: false
+              key_in_body: false
+
+          # rate-limiting: replaces the application's per-process in-memory limiter, enforcing a single shared quota at the edge across all upstream replicas.
+          - name: rate-limiting
+            config:
+              minute: 60
+              policy: local
+              fault_tolerant: true
+              hide_client_headers: false
+              error_code: 429
+              error_message: "API rate limit exceeded at Kong Gateway."
+
+          # cors: centralizes Cross-Origin Resource Sharing policy at the gateway tier rather than inside application code.
+          - name: cors
+            config:
+              origins:
+                - http://localhost:3000
+                - http://localhost:8000
+                - http://localhost:8080
+              methods:
+                - GET
+                - POST
+                - PATCH
+                - DELETE
+                - OPTIONS
+              headers:
+                - Accept
+                - Content-Type
+                - X-API-Key
+                - X-Request-ID
+              exposed_headers:
+                - X-Request-ID
+                - X-RateLimit-Limit-Minute
+                - X-RateLimit-Remaining-Minute
+              credentials: true
+              max_age: 3600
+
+          # request-size-limiting: protects upstream FastAPI workers from oversized JSON payloads (> 1 MB) at the edge.
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 1
+              size_unit: megabytes
+              require_content_length: false
+
+      # 2. Health check routes (/health/*) — unauthenticated so Kubernetes/Docker probes can verify readiness and liveness
+      - name: incident-api-health
+        paths:
+          - /health
+        strip_path: false
+
+      # 3. Prometheus scrape route (/metrics) — unauthenticated for internal telemetry collection
+      - name: incident-api-metrics
+        paths:
+          - /metrics
+        strip_path: false
+
+      # 4. OpenAPI documentation routes (/docs, /openapi.json) — unauthenticated for interactive Swagger exploration
+      - name: incident-api-docs
+        paths:
+          - /docs
+          - /openapi.json
+        strip_path: false
+
+plugins:
+  # prometheus: exposes Kong gateway metrics (HTTP status codes, kong_latency_ms, upstream_latency_ms, bandwidth) on the status API (:8100/metrics).
+  - name: prometheus
+    config:
+      per_consumer: true
+      status_code_metrics: true
+      latency_metrics: true
+      bandwidth_metrics: true
+      upstream_health_metrics: true
+
+  # correlation-id: generates or propagates the X-Request-ID header at the edge so gateway logs and FastAPI JSON logs share the same trace identifier.
+  - name: correlation-id
+    config:
+      header_name: X-Request-ID
+      generator: uuid
+      echo_downstream: true
+
+consumers:
+  - username: dev-operator
+    custom_id: local-dev-consumer
+    keyauth_credentials:
+      # Uses the development API key placeholder matching .env.example (substituted or overridden via environment in production).
+      - key: dev-key
