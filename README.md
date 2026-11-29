@@ -1,7 +1,7 @@
 # Incident Metrics API
 
 [![CI/CD Pipeline](https://github.com/brandas-pc/incident-metrics-api/actions/workflows/ci.yml/badge.svg)](https://github.com/brandas-pc/incident-metrics-api/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/badge/coverage-95%25-brightgreen)](https://github.com/brandas-pc/incident-metrics-api/actions)
+[![Coverage Gate](https://img.shields.io/badge/coverage%20gate-%E2%89%A570%25-brightgreen)](https://github.com/brandas-pc/incident-metrics-api/actions/workflows/ci.yml)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 

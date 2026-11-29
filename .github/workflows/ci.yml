@@ -83,7 +83,16 @@ jobs:
         run: alembic upgrade head
 
       - name: Run pytest with >=70% coverage threshold
-        run: pytest --cov=app --cov-report=xml --cov-report=term-missing --cov-fail-under=70
+        run: |
+          pytest --cov=app --cov-report=xml --cov-report=term-missing --cov-fail-under=70
+          python -c "
+          import xml.etree.ElementTree as ET, os
+          rate = float(ET.parse('coverage.xml').getroot().attrib['line-rate']) * 100
+          summary = os.environ.get('GITHUB_STEP_SUMMARY')
+          if summary:
+              with open(summary, 'a', encoding='utf-8') as f:
+                  f.write(f'### Coverage Report\n- **Measured Line Coverage:** `{rate:.2f}%` (Gate: `>= 70.00%`)\n')
+          "
 
       - name: Upload coverage report artifact
         uses: actions/upload-artifact@v4
