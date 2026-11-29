@@ -15,7 +15,7 @@ A production-instrumented REST API for recording operational incidents and compu
 
 ### Grafana SRE & SLA Dashboard
 
-![Grafana SRE Dashboard](docs/grafana-dashboard.svg)
+![Grafana SRE Dashboard](docs/grafana-dashboard.png)
 
 > Provisioned automatically via `docker compose up -d` ([observability/grafana/dashboard.json](observability/grafana/dashboard.json)) and populated using `./scripts/load_test.sh`.
 
@@ -122,6 +122,12 @@ Follow the full Kubernetes `kind` deployment guide in [`k8s/README.md`](k8s/READ
 ## Documentação em Português (PT-BR)
 
 API REST instrumentada para registro e gerenciamento de incidentes operacionais com cálculo em tempo real de indicadores de SLA (**MTTA** — *Mean Time To Acknowledge* e **MTTR** — *Mean Time To Resolve*), projetada para demonstrar containerização multi-stage, automação de CI/CD, hardening em Kubernetes e observabilidade ponta a ponta.
+
+### Dashboard SRE & SLA no Grafana
+
+![Grafana SRE Dashboard](docs/grafana-dashboard.png)
+
+> Provisionado automaticamente via `docker compose up -d` ([observability/grafana/dashboard.json](observability/grafana/dashboard.json)) e populado com `./scripts/load_test.sh`.
 
 ### Início Rápido (3 Comandos)
 
