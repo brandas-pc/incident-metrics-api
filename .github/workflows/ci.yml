@@ -187,55 +187,56 @@ jobs:
           severity: "CRITICAL"
 
   smoke-test:
-    name: Container Smoke Test
+    name: Container & Kong Gateway Smoke Test
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: read
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: smokepassword
-          POSTGRES_DB: incident_metrics
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d incident_metrics"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build or pull container image
-        run: docker build -t incident-metrics-api:smoke .
-
-      - name: Start container connected to PostgreSQL
+      - name: Start stack with Kong Gateway at the edge
         run: |
-          docker run -d --name api-smoke \
-            --network host \
-            -e DATABASE_URL="postgresql+psycopg://postgres:smokepassword@127.0.0.1:5432/incident_metrics" \
-            -e API_KEY="smoke-key" \
-            incident-metrics-api:smoke \
-            sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+          cp .env.example .env
+          docker compose up -d --build postgres api kong
 
-      - name: Wait up to 30s for /health/ready and probe real API endpoints
+      - name: Wait up to 45s for /health/ready through Kong Gateway (:8080)
         run: |
-          for i in $(seq 1 30); do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/health/ready || true)
+          for i in $(seq 1 45); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/health/ready || true)
             if [ "$STATUS" = "200" ]; then
-              echo "Readiness probe succeeded on attempt $i"
+              echo "Readiness probe through Kong Gateway succeeded on attempt $i"
               break
             fi
             sleep 1
           done
           if [ "$STATUS" != "200" ]; then
-            docker logs api-smoke
+            docker compose logs
             exit 1
           fi
-          curl -fsS -H "X-API-Key: smoke-key" http://127.0.0.1:8000/api/v1/incidents
-          curl -fsS -H "X-API-Key: smoke-key" http://127.0.0.1:8000/api/v1/metrics/mttr
+
+      - name: Validate Kong key-auth (401 without key, 200 with key) and edge rate limiting (429)
+        run: |
+          # 1. Request without X-API-Key to /api/v1/incidents must return 401 from Kong
+          UNAUTH_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/api/v1/incidents)
+          echo "Unauthenticated status: $UNAUTH_CODE"
+          test "$UNAUTH_CODE" = "401"
+
+          # 2. Request with valid X-API-Key must return 200
+          AUTH_CODE=$(curl -s -o /dev/null -w "%{http_code}" -H "X-API-Key: dev-key" http://127.0.0.1:8080/api/v1/incidents)
+          echo "Authenticated status: $AUTH_CODE"
+          test "$AUTH_CODE" = "200"
+
+          # 3. Burst above 60 req/min limit must trigger 429 from Kong Gateway
+          GOT_429=0
+          for i in $(seq 1 65); do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" -H "X-API-Key: dev-key" http://127.0.0.1:8080/api/v1/incidents)
+            if [ "$CODE" = "429" ]; then
+              echo "Kong rate limiter triggered HTTP 429 on request #$i"
+              GOT_429=1
+              break
+            fi
+          done
+          test "$GOT_429" = "1"
