@@ -147,7 +147,9 @@ class ObservabilityAndSecurityMiddleware(BaseHTTPMiddleware):
                 )
                 return self._finalize(request, response, start_time, request_id)
 
-            if not self.rate_limiter.is_allowed(api_key):
+            # When fronted by Kong Gateway (RATE_LIMIT_ENABLED=false), rate limiting is enforced
+            # at the edge so multiple upstream replicas share a single gateway quota.
+            if self.settings.rate_limit_enabled and not self.rate_limiter.is_allowed(api_key):
                 response = JSONResponse(
                     status_code=429,
                     content={

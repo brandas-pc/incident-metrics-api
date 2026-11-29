@@ -22,7 +22,14 @@ class Settings(BaseSettings):
 
     # Security & Networking
     api_key: str = "dev-key"
-    cors_origins: list[str] = ["http://localhost:3000", "http://localhost:8000"]
+    cors_origins: list[str] = [
+        "http://localhost:3000",
+        "http://localhost:8000",
+        "http://localhost:8080",
+    ]
+    # Controls whether in-process SlidingWindowRateLimiter runs.
+    # Enabled by default for standalone deployments; disabled when fronted by an API Gateway (Kong).
+    rate_limit_enabled: bool = True
     rate_limit_per_minute: int = 120
 
     # Database

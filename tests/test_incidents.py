@@ -221,6 +221,7 @@ def test_rate_limiting_enforces_sliding_window(db_session) -> None:
         app_name="rate-limit-test",
         api_key="rl-key",
         database_url="sqlite://",
+        rate_limit_enabled=True,
         rate_limit_per_minute=2,
     )
     rl_app = create_app(custom_settings=settings)
@@ -233,3 +234,21 @@ def test_rate_limiting_enforces_sliding_window(db_session) -> None:
         blocked = rl_client.get("/api/v1/incidents", headers=headers)
         assert blocked.status_code == 429
         assert blocked.json()["detail"]["code"] == "RATE_LIMIT_EXCEEDED"
+
+
+def test_rate_limiting_bypassed_when_disabled_behind_gateway(db_session) -> None:
+    """When RATE_LIMIT_ENABLED=false (fronted by Kong), in-memory rate limit must not trigger."""
+    settings = Settings(
+        app_name="gateway-fronted-test",
+        api_key="gw-key",
+        database_url="sqlite://",
+        rate_limit_enabled=False,
+        rate_limit_per_minute=1,
+    )
+    gw_app = create_app(custom_settings=settings)
+    gw_app.dependency_overrides[get_db] = lambda: (yield db_session)
+
+    headers = {"X-API-Key": "gw-key"}
+    with TestClient(gw_app) as gw_client:
+        for _ in range(5):
+            assert gw_client.get("/api/v1/incidents", headers=headers).status_code == 200
