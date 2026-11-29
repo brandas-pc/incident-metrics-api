@@ -2,7 +2,7 @@
   "annotations": {
     "list": []
   },
-  "description": "Production SRE & SLA Observability Dashboard for Incident Metrics API (Golden Signals + Incident Lifecycle)",
+  "description": "Production SRE & SLA Observability Dashboard for Incident Metrics API + Kong Edge API Gateway (Golden Signals + Incident Lifecycle + Edge Rate Limiting)",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -240,9 +240,204 @@
     {
       "collapsed": false,
       "gridPos": { "h": 1, "w": 24, "x": 0, "y": 6 },
+      "id": 103,
+      "panels": [],
+      "title": "Kong Edge API Gateway Telemetry (Rate Limiting, Proxy Latency & Traffic)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "HTTP request rate processed at the edge by Kong Gateway, grouped by route.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "req / s",
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 7 },
+      "id": 12,
+      "options": {
+        "legend": {
+          "calcs": ["mean", "max", "lastNotNull"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "title": "Kong Gateway Request Rate by Route",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum by (route) (rate(kong_http_requests_total[1m]))",
+          "legendFormat": "{{route}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Kong internal proxy overhead (kong_latency_ms) vs total request latency (request_latency_ms) at p95.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "Milliseconds",
+            "drawStyle": "line",
+            "fillOpacity": 18,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 7 },
+      "id": 13,
+      "options": {
+        "legend": {
+          "calcs": ["mean", "max", "lastNotNull"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "title": "Kong Gateway Proxy & Upstream Latency (p95 ms)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(kong_kong_latency_ms_bucket[1m])))",
+          "legendFormat": "p95 Kong Proxy Overhead (kong_latency_ms)",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(kong_upstream_latency_ms_bucket[1m])))",
+          "legendFormat": "p95 Upstream FastAPI (upstream_latency_ms)",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Total requests throttled at the edge by Kong's rate-limiting plugin (HTTP 429) or blocked by key-auth (HTTP 401).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "#3274d9", "value": null },
+              { "color": "#ff9830", "value": 1 },
+              { "color": "#f2495c", "value": 5 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 7, "w": 4, "x": 16, "y": 7 },
+      "id": 14,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "value_and_name"
+      },
+      "title": "Kong 429 Rate-Limited & 401 Blocked",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "sum(kong_http_requests_total{code=\"429\"}) or vector(0)",
+          "legendFormat": "HTTP 429 Throttled",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(kong_http_requests_total{code=\"401\"}) or vector(0)",
+          "legendFormat": "HTTP 401 Unauthorized",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Breakdown of HTTP status codes returned by Kong Gateway across all routes.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "200" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#73bf69", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "201" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#5794f2", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "401" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#ff9830", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "429" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#f2495c", "mode": "fixed" } }]
+          }
+        ]
+      },
+      "gridPos": { "h": 7, "w": 4, "x": 20, "y": 7 },
+      "id": 15,
+      "options": {
+        "displayLabels": ["name", "percent"],
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "values": ["value", "percent"]
+        },
+        "pieType": "donut",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "tooltip": { "mode": "single", "sort": "none" }
+      },
+      "title": "Kong HTTP Status Distribution",
+      "type": "piechart",
+      "targets": [
+        {
+          "expr": "sum by (code) (kong_http_requests_total)",
+          "legendFormat": "{{code}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 14 },
       "id": 101,
       "panels": [],
-      "title": "API Traffic & Latency Golden Signals",
+      "title": "Upstream FastAPI Traffic & Latency Golden Signals",
       "type": "row"
     },
     {
@@ -268,7 +463,7 @@
         },
         "overrides": []
       },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 7 },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 15 },
       "id": 7,
       "options": {
         "legend": {
@@ -325,7 +520,7 @@
           }
         ]
       },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 7 },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 15 },
       "id": 8,
       "options": {
         "legend": {
@@ -358,7 +553,7 @@
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 15 },
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 22 },
       "id": 102,
       "panels": [],
       "title": "Incident Operations Breakdown (Severity, Status & Velocity)",
@@ -383,7 +578,7 @@
         },
         "overrides": []
       },
-      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 16 },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 23 },
       "id": 9,
       "options": {
         "displayMode": "gradient",
@@ -430,7 +625,7 @@
           }
         ]
       },
-      "gridPos": { "h": 8, "w": 6, "x": 8, "y": 16 },
+      "gridPos": { "h": 7, "w": 6, "x": 8, "y": 23 },
       "id": 10,
       "options": {
         "displayLabels": ["name", "percent"],
@@ -490,7 +685,7 @@
           }
         ]
       },
-      "gridPos": { "h": 8, "w": 10, "x": 14, "y": 16 },
+      "gridPos": { "h": 7, "w": 10, "x": 14, "y": 23 },
       "id": 11,
       "options": {
         "legend": {
@@ -524,7 +719,7 @@
   ],
   "refresh": "5s",
   "schemaVersion": 39,
-  "tags": ["devops", "sre", "incidents", "mttr", "fastapi", "golden-signals"],
+  "tags": ["devops", "sre", "incidents", "mttr", "fastapi", "kong", "api-gateway"],
   "templating": {
     "list": []
   },
@@ -535,5 +730,5 @@
   "timezone": "utc",
   "title": "Incident Metrics API — SRE & SLA Overview",
   "uid": "incident-metrics-sre",
-  "version": 2
+  "version": 3
 }
